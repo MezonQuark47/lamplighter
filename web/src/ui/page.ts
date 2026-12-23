@@ -9,6 +9,8 @@ import { el, put } from "./dom.ts";
 import { safeLink } from "./works.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text).length;
+/** The contract counts bytes, so say why a text that looks short enough is not. */
+const wide = (text: string) => (bytes(text) > text.length ? " Letters outside A to Z count as two or three." : "");
 const field = (label: string, value: string, maxLength: number, placeholder = "") => {
   const input = el("input", { type: "text", value, maxLength, placeholder });
   return { input, row: el("label", { className: "field" }, el("span", {}, label), input) };
@@ -34,8 +36,8 @@ export function pageForm(house: House | null, typing: (name: string) => void = (
 
   const go = action(house ? "Save" : "Open the page", async (tell) => {
     const [n, l, u, w] = [name, line, link, work].map(({ input }) => input.value.trim()) as [string, string, string, string];
-    if (bytes(n) < 2 || bytes(n) > 40) throw new Error("The name needs 2 to 40 letters.");
-    if (!l || bytes(l) > 160) throw new Error("Write one sentence, 160 letters at most.");
+    if (bytes(n) < 2 || bytes(n) > 40) throw new Error(`The name needs 2 to 40 letters.${wide(n)}`);
+    if (!l || bytes(l) > 160) throw new Error(`Write one sentence, 160 letters at most.${wide(l)}`);
     if (u && !safeLink(u)) throw new Error("The link has to start with https://");
     const contract = w ? fromBase58(w) : NOBODY;
     if (!contract) throw new Error("That is not the address of a contract.");
