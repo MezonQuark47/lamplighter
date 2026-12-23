@@ -33,5 +33,7 @@ No keys and no wallet are needed: guests can write on The Wall and ring The Bell
 - The street on Nile stands. Its addresses are in `web/src/nile.json` and its throwaway keys in
   `.keys/`, a folder that must never be committed. With those keys, `npm run street:nile` turns the
   keeper's new test TRX into light. It builds a second street only if the addresses are empty.
+- `npm run hide` lists the notes on The Wall and takes the ones you name off the site. It needs the
+  same keys.
 - The pictures in `web/public/street` come out of `studio/`: render the passes, then `pack.py`, then
   `pack.js`. The curves in `pack.py` and in the shader have to stay the same.

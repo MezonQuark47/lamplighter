@@ -50,7 +50,7 @@ function writeOnTheWall(house: House) {
   const text = el("input", { type: "text", maxLength: 140, placeholder: "Your note, up to 140 characters", ariaLabel: "Your note" });
   const notes = el("ul", { className: "notes" });
   const list = async () => {
-    const found = await tron.events<{ who: string; lamp: string; text: string }>(network.wall, "Wrote", 20);
+    const found = await store.notes(20);
     put(notes, found.map(({ at, args }) => el("li", { className: Number(args.lamp) > 0 ? "gold" : "" }, args.text, el("small", {}, `${short(args.who as `0x${string}`)}, ${ago(at)}`))));
   };
   const write = action("Write it", async (tell) => {

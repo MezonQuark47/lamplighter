@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
-import { builders, pool as poolAbi } from "./abi.ts";
+import { builders, pool as poolAbi, wall } from "./abi.ts";
 import { network, tron } from "./network.ts";
+import { type Note, shown } from "./notes.ts";
 import { type Account, NOBODY, TRX } from "./tron.ts";
 
 /** The most a first visit takes: the longest note and one ring, measured on Nile, and a usual call for the rest. */
@@ -60,6 +61,7 @@ class Store extends EventTarget {
   ready = false;
 
   private asked = 0;
+  private mason: Hex | null = null;
 
   async refresh() {
     const turn = ++this.asked;
@@ -140,6 +142,12 @@ class Store extends EventTarget {
   async news(id: number) {
     const all = await tron.events<{ id: string; text: string }>(network.street, "News", 100);
     return all.filter(({ args }) => Number(args.id) === id);
+  }
+
+  /** What is written on The Wall, the newest first. */
+  async notes(most: number) {
+    this.mason ??= await tron.read(wall, network.wall, "builder", []);
+    return shown(await tron.events<Note>(network.wall, "Wrote", 50), this.mason).slice(0, most);
   }
 
   house = (id: number) => this.houses.find((house) => house.id === id);

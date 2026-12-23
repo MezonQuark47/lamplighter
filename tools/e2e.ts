@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { bell, builders, pool, wall } from "../web/src/abi.ts";
+import { type Note, hide, shown } from "../web/src/notes.ts";
 import { ChainError, NOBODY, TRX, Tron, type Signer, fromBase58, toBase58 } from "../web/src/tron.ts";
 import { bankers, deploy, signer } from "./lib.ts";
 
@@ -87,8 +88,12 @@ console.log(`     a first ring costs ${ring.energy.toLocaleString("en")} energy`
 await refused("a second note has to wait", tron.write(visitor, wall, theWall, "write", ["again"], { most: 0n }), "Wait");
 const glow = await tron.write(fan!, wall, theWall, "write", ["From somebody who lights the wall."], { most: 0n });
 check("a fan's note is paid by the lamp too", glow.byBuilder === glow.energy, glow);
-const notes = await tron.events<{ who: string; lamp: string; text: string }>(theWall, "Wrote");
+const notes = await tron.events<Note>(theWall, "Wrote");
 check("the notes can be read back, with the tier of the writer", notes[0]?.args.lamp === "1" && notes[1]?.args.lamp === "0" && notes[1].args.text === "Written by somebody with no TRX.", notes);
+await tron.write(mason!, wall, theWall, "write", [hide([note.id])]);
+const wrote = await tron.events<Note>(theWall, "Wrote");
+const kept = shown(wrote, wrote[0]!.args.who);
+check("the wall's builder takes a note off the site", kept.length === 1 && kept[0]!.id === glow.id, kept);
 
 await tron.write(sponsor!, pool, thePool, "fund", [], { value: 90_000n * TRX });
 await tron.write(sponsor!, pool, thePool, "seat", [wallId]);

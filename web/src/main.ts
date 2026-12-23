@@ -304,16 +304,17 @@ store.addEventListener("edited", route);
 
 /** The last note on the wall and its bill, straight from the chain. */
 async function prove() {
-  const [newest] = await tron.events<{ who: `0x${string}`; text: string }>(network.wall, "Wrote", 1);
+  const [newest] = await store.notes(1);
   if (!newest) return;
-  const [bill, writer] = await Promise.all([tron.receipt(newest.id), tron.account(newest.args.who)]);
+  const who = newest.args.who as `0x${string}`;
+  const [bill, writer] = await Promise.all([tron.receipt(newest.id), tron.account(who)]);
   put(
     $("#proof"),
     el("blockquote", {}, newest.args.text),
     el(
       "ul",
       { className: "ledger" },
-      el("li", {}, el("span", {}, "Written on The Wall by"), short(newest.args.who)),
+      el("li", {}, el("span", {}, "Written on The Wall by"), short(who)),
       el("li", {}, el("span", {}, "The writer owns"), trx(writer.balance)),
       el("li", {}, el("span", {}, "The writer paid"), trx(BigInt(bill.burned))),
       el("li", {}, el("span", {}, "The lamp paid"), `${count(bill.byBuilder)} energy`),

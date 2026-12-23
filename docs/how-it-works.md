@@ -114,6 +114,10 @@ minute. Whoever wants more needs more accounts, and activating one costs about 1
 again over 24 hours. Until there is enough for the next visitor, its flame burns low on the street and
 the house says when that will be.
 
+**Somebody writes something ugly on The Wall.** The chain does not forget it, but the site does not have
+to show it. The wall's builder takes a note off with a note of their own, which says `hide` and how the
+transaction of the other one begins (`npm run hide`). Everybody can look up on the chain what was taken off.
+
 **Somebody rents backing for days.** The rule of the lowest backing makes short rents useless, not long
 ones. A builder who pays for rented energy around the clock does get a larger share. It costs them
 money every day, everybody sees one large lender on their page, and the sponsor can take the seat away.

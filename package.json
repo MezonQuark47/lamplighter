@@ -17,6 +17,7 @@
     "node": "docker build -q -t lamplighter-node tools/node && docker run --rm -d --name lamplighter-node -p 9090:9090 lamplighter-node",
     "street:local": "node tools/street.ts local",
     "street:nile": "node tools/street.ts nile",
+    "hide": "node tools/hide.ts",
     "e2e": "node tools/e2e.ts"
   },
   "dependencies": {
