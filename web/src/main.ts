@@ -6,7 +6,7 @@ import { network, tron } from "./network.ts";
 import { strike } from "./sound.ts";
 import { store } from "./store.ts";
 import { EDGES, HOUSES, LAMPS, Street, type View } from "./street/scene.ts";
-import { toBase58 } from "./tron.ts";
+import { pause, toBase58 } from "./tron.ts";
 import { $, el, put } from "./ui/dom.ts";
 import { free, housePanel } from "./ui/house.ts";
 import { pageForm } from "./ui/page.ts";
@@ -189,7 +189,7 @@ if (street) street.onFrame = () => {
   shades.all!.style.opacity = String(span(over, 4.3, 4.9) * (1 - span(over, 5.2, 5.8)) * 0.72);
 
   document.documentElement.classList.toggle("walking", over > 0.25 && over < 7.8);
-  const choosing = shown !== null || told < 0.3 || told > 7.7;
+  const choosing = store.ready && (shown !== null || told < 0.3 || told > 7.7);
   $("#fronts").classList.toggle("open", choosing);
   if (choosing) {
     const ground = s.toWindow(0, 0).y;
@@ -349,18 +349,24 @@ new ResizeObserver(measure).observe($("main"));
 addEventListener("resize", measure);
 measure();
 
-const pictures = street?.load("street/").then(() => performance.now());
+const pictures = street?.load("street/").catch(() => document.body.classList.add("still"));
 void document.fonts.load(`500 30px ${face}`).then(() => (painted = ""));
 void store.network().catch(() => {});
 
 async function start() {
-  await store.refresh();
+  // A public node can be out for a moment. Keep asking, so that nobody has to reload the page.
+  while (!store.ready) {
+    await store.refresh().catch(() => {
+      put($("#tonight"), `${network.label} does not answer right now. The street keeps trying.`);
+      return pause(8_000);
+    });
+  }
   await pictures;
   woken = performance.now();
   route();
   void prove().catch(() => {});
 }
-start().catch(() => put($("#tonight"), `${network.label} does not answer right now. Reload the page in a minute.`));
+void start();
 
 setInterval(() => {
   if (document.hidden) return;
