@@ -1,7 +1,7 @@
-import { ago, count, day, plural, short, trx } from "../format.ts";
+import { ago, clock, count, day, plural, short, trx } from "../format.ts";
 import { network, tron } from "../network.ts";
 import { type House, store } from "../store.ts";
-import { type Resources, TRX } from "../tron.ts";
+import { TRX } from "../tron.ts";
 import { connect, signer } from "../wallet.ts";
 import { action } from "./action.ts";
 import { el, put } from "./dom.ts";
@@ -11,8 +11,10 @@ import { safeLink, use } from "./works.ts";
 const SHOWN = 20_000; // the end of the slider before we know a wallet
 const FEES = 5n * TRX; // stays behind, so that somebody can still pay for bandwidth
 
-/** How many people a day a lamp pays for, in words. */
-export function free(uses: number): string {
+/** How many people a day a lamp pays for, in words, or when it will do so again. */
+export function free(house: House): string {
+  if (store.spent(house)) return `Used up until about ${clock(store.lamps.get(house.id)!.back)}`;
+  const uses = store.uses(house);
   if (uses >= 1.5) return `${count(Math.round(uses))} free uses a day`;
   if (uses >= 0.75) return "One free use a day";
   return uses > 0 ? `One free use every ${count(Math.round(1 / uses))} days` : "No free uses yet";
@@ -26,8 +28,8 @@ function amountAt(place: number, most: number) {
 }
 const placeOf = (amount: number, most: number) => (most <= 1 ? 1 : Math.log(Math.max(1, amount)) / Math.log(most));
 
-/** Everything about one house. `preview` shows on the street what an amount would do. */
-export function housePanel(id: number, preview: (level: number | null) => void, signal: AbortSignal): HTMLElement {
+/** Everything about one house. `preview` shows on the street what lending so much more would do. */
+export function housePanel(id: number, preview: (more: bigint) => void, signal: AbortSignal): HTMLElement {
   const house = () => store.house(id)!;
   const start = house();
 
@@ -42,7 +44,6 @@ export function housePanel(id: number, preview: (level: number | null) => void, 
   const lenders = el("ul", { className: "ledger" });
   let amount = 1_000;
   let touched = false;
-  let supply: Resources | null = null;
 
   const most = () => (store.account ? Math.max(1, Math.floor(Number(store.lendable + spare()) / Number(TRX))) : SHOWN);
   const spare = () => {
@@ -69,7 +70,7 @@ export function housePanel(id: number, preview: (level: number | null) => void, 
     const { id: receipt } = await tron.lend(signer, start.account, sum);
     touched = false;
     amount = 1_000;
-    preview(null);
+    preview(0n);
     put(back.said);
     await Promise.all([store.refresh(), store.light(id), weigh()]);
     return el("span", {}, `Lit. Your ${trx(sum)} stay in your wallet, their energy is here now. `, network.explorer && el("a", { href: `${network.explorer}/transaction/${receipt}`, target: "_blank", rel: "noopener" }, "See it on TronScan"));
@@ -84,16 +85,15 @@ export function housePanel(id: number, preview: (level: number | null) => void, 
     return "The energy is yours again.";
   }, "outline");
 
-  /** How much energy the builder’s account has, and how much of it people have used up today. */
   async function weigh() {
-    supply = await tron.resources(start.account).catch(() => supply);
+    await store.weigh(house());
     draw();
   }
 
   function choose(next: number) {
     amount = Math.max(1, Math.min(most(), Math.round(next) || 1));
     touched = true;
-    preview(store.level(house(), house().lent + BigInt(amount) * TRX));
+    preview(BigInt(amount) * TRX);
     draw();
   }
   slider.addEventListener("input", () => {
@@ -112,15 +112,18 @@ export function housePanel(id: number, preview: (level: number | null) => void, 
     slider.value = String(placeOf(amount, limit) * 1000);
     slider.style.setProperty("--at", `${placeOf(amount, limit) * 100}%`);
 
-    put(uses, free(store.uses(now)));
+    put(uses, free(now));
     const by = store.lenders.get(id)?.length;
-    const left = supply?.energy ? ` ${Math.round(Math.max(0, 1 - supply.energyUsed / supply.energy) * 100)}% of today’s is left.` : "";
+    const lamp = store.lamps.get(id);
+    const spent = store.spent(now);
+    const left = lamp?.energy ? ` ${Math.round((lamp.left / lamp.energy) * 100)}% of today’s is left${spent ? ", too little for the next visitor" : ""}.` : "";
     if (now.lent > 0n) put(sums, `${trx(now.lent)} of stake${by ? ` from ${plural(by, "account")}` : ""} ${by === 1 ? "makes" : "make"} ${count(store.energy(now.lent))} energy here every day.`, left);
-    else put(sums, "Nobody lights this house yet.", left && ` The builder’s own stake keeps it going with ${count(supply!.energy)} energy a day.${left}`);
-    const more = store.uses(now, BigInt(amount) * TRX);
-    put(promise, more >= 1 ? `Pays for ${plural(Math.round(more), "more person", "more people")} every day.` : `Pays for one more person every ${count(Math.max(2, Math.round(1 / more)))} days.`);
+    else put(sums, "Nobody lights this house yet.", left && ` The builder’s own stake keeps it going with ${count(lamp!.energy)} energy a day.${left}`);
+    const sum = BigInt(amount) * TRX;
+    const more = store.uses(now, sum);
+    put(promise, more >= 1 ? `Pays for ${plural(Math.round(more), "more person", "more people")} every day.` : `Pays for one more person every ${count(Math.max(2, Math.round(1 / more)))} days.`, spent && !store.spent(now, sum) && " The lamp is back at once.");
 
-    const needs = signer ? BigInt(amount) * TRX - store.lendable : 0n;
+    const needs = signer ? sum - store.lendable : 0n;
     const resting = store.account ? store.account.free - store.lendable : 0n;
     put(terms, needs > 0n ? `Two signatures: one stakes ${trx(needs)} in your own wallet, one lends the energy. To turn stake back into TRX, TRON takes ${plural(store.unstakeDays, "day")}.` : "Your TRX stays in your wallet. Only the energy goes, and you can take it back any time.", resting >= TRX && ` ${trx(resting)} of your stake cannot be lent right now. Its energy was used today, and that takes up to a day to come back.`);
 
@@ -162,7 +165,7 @@ export function housePanel(id: number, preview: (level: number | null) => void, 
   void weigh();
   const again = setInterval(weigh, 15_000);
   signal.addEventListener("abort", () => clearInterval(again));
-  signal.addEventListener("abort", () => touched && preview(null));
+  signal.addEventListener("abort", () => touched && preview(0n));
   return panel;
 }
 

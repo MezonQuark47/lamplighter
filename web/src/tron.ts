@@ -235,6 +235,13 @@ export class Tron {
     };
   }
 
+  /** How long it takes until all the energy an account has used is back, in ms. It comes back evenly. */
+  async recovery(address: Hex): Promise<number> {
+    const { account_resource: found } = await this.post("/wallet/getaccount", { address: tronHex(address) });
+    // Counted in blocks of three seconds, or in thousandths of one. Who has not used any yet has a whole day.
+    return (found?.energy_window_size || 28_800) * (found?.energy_window_optimized ? 3 : 3_000);
+  }
+
   /** The longest transaction an account can send for free right now. It comes out of the stake or out of the daily 600 bytes, never out of both. */
   async bandwidth(address: Hex): Promise<number> {
     const found = await this.post("/wallet/getaccountnet", { address: tronHex(address) });

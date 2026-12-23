@@ -19,6 +19,8 @@ export const short = (address: Hex) => {
 
 export const day = (ms: number) => new Intl.DateTimeFormat("en", { day: "numeric", month: "short", ...(new Date(ms).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) }).format(ms);
 
+export const clock = (ms: number) => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(ms);
+
 export function ago(ms: number): string {
   const seconds = Math.max(0, (Date.now() - ms) / 1000);
   if (seconds < 90) return "just now";

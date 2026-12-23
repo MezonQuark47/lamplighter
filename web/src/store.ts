@@ -3,8 +3,8 @@ import { builders, pool as poolAbi } from "./abi.ts";
 import { network, tron } from "./network.ts";
 import { type Account, NOBODY, TRX } from "./tron.ts";
 
-/** What somebody's first visit costs: measured on a TRON node for the wall and the bell, a usual call for the rest. */
-export const COST = { wall: 26_300, bell: 27_100, other: 30_000 };
+/** The most a first visit takes: the longest note and one ring, measured on Nile, and a usual call for the rest. */
+export const COST = { wall: 27_400, bell: 27_100, other: 30_000 };
 
 export interface House {
   id: number;
@@ -19,6 +19,14 @@ export interface House {
   lent: bigint;
   yours: bigint;
   perks: { least: bigint; text: string }[];
+}
+
+/** Energy goes down as people use what a builder made, and fills up again over the day. */
+export interface Lamp {
+  energy: number;
+  left: number;
+  /** When there is enough for the next visitor, if there is not enough now. */
+  back: number;
 }
 
 export interface Seat {
@@ -48,6 +56,7 @@ class Store extends EventTarget {
   account: Account | null = null;
   lendable = 0n;
   readonly lenders = new Map<number, { who: Hex; lent: bigint }[]>();
+  readonly lamps = new Map<number, Lamp>();
   ready = false;
 
   private asked = 0;
@@ -63,9 +72,7 @@ class Store extends EventTarget {
       me ? tron.account(me) : null,
       me ? tron.lendable(me) : 0n,
     ]);
-    // A slower answer to an older question must not undo a newer one.
-    if (turn !== this.asked) return;
-    this.houses = pages.map(({ id, lent, yours, builder, perks }) => ({
+    const houses = pages.map(({ id, lent, yours, builder, perks }) => ({
       ...builder,
       id: Number(id),
       lent,
@@ -76,6 +83,11 @@ class Store extends EventTarget {
       spoke: builder.spoke * 1000,
       perks: perks.map((perk) => ({ ...perk })),
     }));
+    // One question per lamp, so not for the whole length of a long street.
+    await Promise.all(houses.filter(({ lent }) => lent > 0n).slice(0, 21).map((house) => this.weigh(house)));
+    // A slower answer to an older question must not undo a newer one.
+    if (turn !== this.asked) return;
+    this.houses = houses;
     this.pool = {
       sponsor: table.sponsor.toLowerCase() as Hex,
       validator: table.validator.toLowerCase() as Hex,
@@ -113,6 +125,17 @@ class Store extends EventTarget {
     return lenders;
   }
 
+  /** How much of today's energy a lamp has left. If the node does not say, we go on with what we knew. */
+  async weigh(house: House) {
+    try {
+      const { energy, energyUsed } = await tron.resources(house.account);
+      const left = Math.max(0, energy - energyUsed);
+      const missing = this.cost(house) - left;
+      const wait = missing > 0 && energyUsed > 0 ? (missing / energyUsed) * (await tron.recovery(house.account)) : 0;
+      this.lamps.set(house.id, { energy, left, back: Date.now() + wait });
+    } catch {}
+  }
+
   /** What a builder has told the people who light it, the newest first. */
   async news(id: number) {
     const all = await tron.events<{ id: string; text: string }>(network.street, "News", 100);
@@ -123,6 +146,14 @@ class Store extends EventTarget {
 
   cost(house: House | undefined) {
     return house?.work === network.wall ? COST.wall : house?.work === network.bell ? COST.bell : COST.other;
+  }
+
+  /** Whether a lamp has burned down too far for the next visitor. `more` is what somebody is thinking of lending. */
+  spent(house: House, more = 0n) {
+    const lamp = this.lamps.get(house.id);
+    const cost = this.cost(house);
+    // A lamp that never has enough for a whole visit is small, not used up.
+    return Boolean(lamp && lamp.energy >= cost && lamp.left + this.energy(more) < cost);
   }
 
   energy = (sun: bigint) => (Number(sun) / Number(TRX)) * this.perTrx;

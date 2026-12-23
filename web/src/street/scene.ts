@@ -92,9 +92,9 @@ export class Street {
     }
   }
 
-  /** Light a house: 0 is dark, 1 as bright as a lamp gets. */
-  light(house: number, level: number) {
-    this.lamps[house]!.goal = level <= 0 ? 0 : 0.10 + 1.25 * level ** 1.45;
+  /** Light a house: 0 is dark, 1 as bright as a lamp gets. When a lamp is `spent`, only the windows stay warm. */
+  light(house: number, level: number, spent = false) {
+    this.lamps[house]!.goal = level <= 0 ? 0 : spent ? 0.05 : 0.10 + 1.25 * level ** 1.45;
     this.rooms[house]!.goal = level <= 0 ? 0 : 0.22 + 0.78 * level;
   }
 

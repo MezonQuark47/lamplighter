@@ -110,7 +110,9 @@ They are all in the model that the tests run on ([test/tron.ts](../test/tron.ts)
 
 **Somebody empties a lamp.** Using a builder's contract is free, so anybody can use it until the energy
 for the day is gone. The Wall lets an account write once every ten minutes and The Bell once a
-minute. Whoever wants more needs more accounts, and activating one costs about 1 TRX. A lamp fills up again over 24 hours.
+minute. Whoever wants more needs more accounts, and activating one costs about 1 TRX. A lamp fills up
+again over 24 hours. Until there is enough for the next visitor, its flame burns low on the street and
+the house says when that will be.
 
 **Somebody rents backing for days.** The rule of the lowest backing makes short rents useless, not long
 ones. A builder who pays for rented energy around the clock does get a larger share. It costs them

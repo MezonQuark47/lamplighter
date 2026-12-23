@@ -80,8 +80,9 @@ See [Lessons](docs/lessons.md).
 - It pays for energy only. For bandwidth TRON gives every account 600 bytes a day, which is one note
   or two rings of the bell. After that the sender burns 0.3 to 0.5 TRX a call, and the site says so
   before anybody signs.
-- A lamp can be used up. The Wall and The Bell make every account wait between two calls, and other
-  builders need something like that too.
+- A lamp can be used up. Its flame then burns low, and the house says from when on it works again. The
+  Wall and The Bell make every account wait between two calls, and other builders need something like
+  that too.
 - The site makes 60 guest accounts available whose keys anybody can work out. They own a millionth
   of a TRX each. That is fine for a test network and not for mainnet.
 - Desktop only for now.

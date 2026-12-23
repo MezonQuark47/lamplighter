@@ -53,7 +53,7 @@ function settle() {
 
 let draft = "";
 let shown: number | null = null;
-let trial: number | null = null;
+let trial = 0n;
 let woken = 0;
 let painted = "";
 
@@ -164,11 +164,16 @@ if (street) street.onFrame = () => {
   const awake = woken && performance.now() > turning ? (performance.now() - Math.max(woken, turning)) / 1000 : 0;
   for (let place = 0; place < HOUSES; place++) {
     const house = tenant(place);
-    let level = house ? (house.id === shown && trial !== null ? trial : store.level(house)) : 0;
+    const more = house?.id === shown ? trial : 0n;
+    let level = house ? store.level(house, house.lent + more) : 0;
+    let spent = Boolean(house && store.spent(house, more));
     level *= (1 - 0.85 * quiet) * span(awake, place * 0.32, place * 0.32 + 0.5);
-    if (place === ACTOR) level = Math.max(level, act);
+    if (place === ACTOR && act > 0) {
+      level = Math.max(level, act);
+      spent = false;
+    }
     if (draft && told > 6.2 && place === vacancy()) level = Math.max(level, 0.3);
-    s.light(place, level);
+    s.light(place, level, spent);
   }
 
   // In the story the visitor carries the light to the lamp. Everywhere else it follows the pointer.
@@ -222,7 +227,7 @@ function route() {
   const house = store.house(id);
   leaving.abort();
   leaving = new AbortController();
-  trial = null;
+  trial = 0n;
   const before = shown;
   shown = house ? house.id : null;
   document.documentElement.classList.toggle("inside", shown !== null);
@@ -236,7 +241,7 @@ function route() {
   stretch = Math.floor(order.indexOf(shown) / HOUSES);
   draw();
   panel.className = placeOf(shown) < 4 ? "right" : "left";
-  put(panel, el("button", { type: "button", className: "close", ariaLabel: "Back to the street", onclick: () => go(null) }, "Back to the street"), housePanel(shown, (level) => (trial = level), leaving.signal));
+  put(panel, el("button", { type: "button", className: "close", ariaLabel: "Back to the street", onclick: () => go(null) }, "Back to the street"), housePanel(shown, (more) => (trial = more), leaving.signal));
   panel.scrollTop = 0;
   panel.focus({ preventScroll: true });
 }
@@ -291,7 +296,7 @@ function draw() {
     const house = tenant(place);
     button.classList.toggle("lit", Boolean(house && house.lent > 0n));
     button.setAttribute("aria-label", house ? `${house.name}: ${house.line}` : "An empty house. Open your page here");
-    put(tag, house ? [el("b", {}, house.name), el("span", {}, house.line), el("em", {}, free(store.uses(house)))] : [el("b", {}, "Nobody lives here yet"), el("span", {}, "Open your page")]);
+    put(tag, house ? [el("b", {}, house.name), el("span", {}, house.line), el("em", {}, free(house))] : [el("b", {}, "Nobody lives here yet"), el("span", {}, "Open your page")]);
   }
 }
 store.addEventListener("change", draw);
