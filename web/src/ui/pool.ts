@@ -98,7 +98,9 @@ function sponsorTools(send: (tell: Tell, name: "take" | "fund" | "seat" | "unsea
     return "Added. It is lent out at the next split.";
   }, "outline");
   const leave = action("Take out", async (tell) => {
-    await send(tell, "leave", [read(less)]);
+    const amount = read(less);
+    if (amount > store.pool!.staked) throw new Error("There is less than that in the pool.");
+    await send(tell, "leave", [amount]);
     return `On its way. TRON takes ${plural(store.unstakeDays, "day")} to unstake it.`;
   }, "outline");
   const take = action("Collect what is ready", async (tell) => {
