@@ -1,0 +1,37 @@
+{
+  "name": "lamplighter",
+  "version": "0.1.0",
+  "description": "Light a builder on TRON with staked TRX that never leaves your wallet",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "compile": "node tools/compile.ts",
+    "test": "node tools/compile.ts && vitest run",
+    "node": "docker build -q -t lamplighter-node tools/node && docker run --rm -d --name lamplighter-node -p 9090:9090 lamplighter-node",
+    "street:local": "node tools/street.ts local",
+    "street:nile": "node tools/street.ts nile",
+    "e2e": "node tools/e2e.ts"
+  },
+  "dependencies": {
+    "viem": "^2.58.15"
+  },
+  "devDependencies": {
+    "@ethereumjs/common": "^10.2.0",
+    "@ethereumjs/evm": "^10.2.0",
+    "@ethereumjs/statemanager": "^10.2.0",
+    "@ethereumjs/util": "^10.2.0",
+    "@fontsource/libre-caslon-condensed": "^5.3.2",
+    "@types/node": "^26.6.12",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

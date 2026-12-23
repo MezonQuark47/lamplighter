@@ -1,0 +1,2 @@
+# The compiler hashes the sources, so every byte has to be the same on every computer.
+* text=auto eol=lf
